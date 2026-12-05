@@ -221,6 +221,7 @@ export default function ClasesPage() {
               </p>
 
               {codigo ? (
+                <>
                 <div className="mt-4 flex flex-col gap-3 rounded-lg border border-dashed border-foreground/40 bg-background/60 p-4 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -243,6 +244,17 @@ export default function ClasesPage() {
                     {copiado ? "Copiado" : "Copiar"}
                   </button>
                 </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {"¿Venció o no llegó? "}
+                  <button
+                    onClick={() => void vincular()}
+                    disabled={creandoCodigo}
+                    className="font-semibold text-foreground underline underline-offset-2 hover:text-accent disabled:opacity-50"
+                  >
+                    {creandoCodigo ? "Creando el código…" : "Crear otro código"}
+                  </button>
+                </p>
+                </>
               ) : (
                 <button
                   onClick={() => void vincular()}
@@ -250,7 +262,7 @@ export default function ClasesPage() {
                   className="mt-4 inline-flex h-11 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-accent-foreground disabled:opacity-50"
                 >
                   {creandoCodigo ? <Loader2 className="size-4 animate-spin" /> : <Youtube className="size-4" />}
-                  {creandoCodigo ? "Creando el código…" : codigo ? "Crear otro código" : "Crear código temporal"}
+                  {creandoCodigo ? "Creando el código…" : "Crear código temporal"}
                 </button>
               )}
 
