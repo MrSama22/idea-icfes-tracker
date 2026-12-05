@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowRight, Check, ChevronLeft, Lightbulb, ListChecks, Play, RotateCcw, TriangleAlert, X, Youtube } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Clock, Lightbulb, ListChecks, Play, RotateCcw, TriangleAlert, X, Youtube } from "lucide-react";
 import { Shell, SectionTitle } from "../components/shell";
 import { Md } from "../components/md";
 import { Burbuja } from "../components/pregunta";
@@ -17,6 +17,7 @@ import {
   type TemaStat,
   type Video,
 } from "../lib/banco";
+import { enlaceTiempo, mmss, useClasesDelTema, type ClaseEnTema } from "../lib/clases";
 import { MATERIAS, materiaById, pct } from "../lib/domain";
 import { store } from "../lib/store";
 import { cn } from "../lib/utils";
@@ -256,10 +257,61 @@ function VideoCard({ v }: { v: Video }) {
   );
 }
 
+function ClasesDelTema({ lista }: { lista: ClaseEnTema[] }) {
+  if (!lista.length) return null;
+  return (
+    <section data-testid="clases-tema">
+      <SectionTitle n="▶">Tus clases sobre este tema</SectionTitle>
+      <p className="mb-3 text-sm text-muted-foreground">
+        De las clases que subiste con Repasos: toca el minuto y el video abre justo donde explican esto. Es un
+        complemento a los videos de abajo, no los reemplaza.
+      </p>
+      <ul className="space-y-3">
+        {lista.map(({ clase, temas }) => (
+          <li key={clase.id} className="rounded-xl border-2 border-foreground bg-card p-4">
+            <p className="font-display text-base font-bold leading-snug">{clase.titulo}</p>
+            <ul className="mt-2 space-y-2">
+              {temas.map((t, i) => {
+                const href = enlaceTiempo(clase, t.t);
+                return (
+                  <li key={i} className="flex gap-3">
+                    <span className="w-14 shrink-0 pt-0.5 text-right">
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={`Abrir la clase en ${mmss(t.t)}`}
+                          className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent hover:border-accent"
+                        >
+                          <Clock className="size-3" />
+                          {mmss(t.t)}
+                        </a>
+                      ) : (
+                        <span className="font-mono text-[11px] text-muted-foreground">{mmss(t.t)}</span>
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold leading-snug">{t.titulo}</p>
+                      {t.detalle && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{t.detalle}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function TemaPage() {
   const { tema: tid } = useParams<{ tema: string }>();
   const [, nav] = useLocation();
   const { banco, error, stats } = useStats();
+  const temaBanco = banco && tid ? banco.temaPorId.get(tid) : undefined;
+  const clasesDelTema = useClasesDelTema(temaBanco ? { id: temaBanco.id, nombre: temaBanco.nombre } : null);
   if (!banco || !stats) return <Shell><Cargando error={error} /></Shell>;
   const s = stats.get(tid);
   if (!s) return <Shell><p className="py-20 text-center">Tema no encontrado.</p></Shell>;
@@ -320,6 +372,8 @@ export function TemaPage() {
           </section>
 
           <Videos vs={banco.videos?.[tid]} />
+
+          <ClasesDelTema lista={clasesDelTema} />
 
           <section>
             <SectionTitle n="01">Paso a paso</SectionTitle>
@@ -393,6 +447,8 @@ export function TemaPage() {
       {!lec && (
         <div className="mx-auto mt-8 max-w-3xl">
           <Videos vs={banco.videos?.[tid]} />
+
+          <ClasesDelTema lista={clasesDelTema} />
         </div>
       )}
 

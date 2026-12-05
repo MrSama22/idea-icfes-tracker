@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   BookOpen,
@@ -18,6 +18,7 @@ import { Shell, SectionTitle } from "../components/shell";
 import { Md } from "../components/md";
 import { useAuth } from "../lib/auth";
 import { clases as api, enlaceTiempo, mmss, type Clase } from "../lib/clases";
+import { useBanco } from "../lib/banco";
 import { cn } from "../lib/utils";
 
 function Estado({ c }: { c: Clase }) {
@@ -78,6 +79,12 @@ function Guia({ c }: { c: Clase }) {
 
 export default function ClasesPage() {
   const { cuenta } = useAuth();
+  const { banco } = useBanco();
+  // Temas del banco: la guía marca cada tema con uno de estos ids para enlazarla en Reforzar.
+  const temasBanco = useMemo(
+    () => (banco ? Object.values(banco.temas).flat().map((t) => ({ id: t.id, nombre: t.nombre })) : []),
+    [banco],
+  );
   const [lista, setLista] = useState<Clase[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [codigo, setCodigo] = useState<{ codigo: string; vence: number } | null>(null);
@@ -137,7 +144,7 @@ export default function ClasesPage() {
     setError(null);
     setPaso("Leyendo los subtítulos…");
     try {
-      const guia = await api.crearGuia(c.id, setPaso);
+      const guia = await api.crearGuia(c.id, temasBanco, setPaso);
       setLista((xs) => (xs ?? []).map((x) => (x.id === c.id ? { ...x, estado: "guia" as const, guia } : x)));
       setAbierta((a) => ({ ...a, [c.id]: true }));
     } catch (e) {
@@ -180,7 +187,8 @@ export default function ClasesPage() {
       </h1>
       <p className="mt-1 max-w-2xl text-muted-foreground">
         Tus clases de Repasos con su enlace y sus subtítulos. Cuando quieras, la IA saca los temas con el minuto
-        exacto y te queda la guía guardada para leerla sin gastar créditos.
+        exacto y te queda la guía guardada para leerla sin gastar créditos. Con la guía, cada tema de «Reforzar»
+        te muestra el minuto de tu clase donde lo explican.
       </p>
 
       {error && (

@@ -48,11 +48,17 @@ Reglas:
 - "titulo": 2 a 6 palabras y concreto (por ejemplo «Regla de tres», «Idea principal», «Ecuaciones de primer grado»).
 - "detalle": 2 a 4 frases con lo que dijo el profesor: qué es, cómo se hace y el ejemplo o la advertencia que dio. Español de Colombia, tuteo, claro y sin jerga.
 - Si en el tema hay matemáticas o fórmulas, escríbelas en LaTeX con $...$ dentro de "detalle".
+- Cuando te den la lista de temas del examen, cada tema lleva además "tema" con el id exacto de esa lista que mejor encaje; si ninguno encaja, "tema": "".
 - "resumen": 2 a 3 frases con lo esencial de toda la clase.
 - No inventes contenido que no esté en la transcripción. Si algo quedó incompleto, dilo tal cual.
 - Responde SOLO con JSON válido.`;
 
-export function promptGuia(titulo: string, enlace: string, subtitulos: { t: number; texto: string }[]) {
+export function promptGuia(
+  titulo: string,
+  enlace: string,
+  subtitulos: { t: number; texto: string }[],
+  temas: { id: string; nombre: string }[] = [],
+) {
   const lineas: string[] = [];
   let total = 0;
   for (const s of subtitulos) {
@@ -64,7 +70,13 @@ export function promptGuia(titulo: string, enlace: string, subtitulos: { t: numb
     lineas.push(linea);
     total += linea.length;
   }
-  return `Clase: ${titulo || "sin título"}${enlace ? `\nEnlace: ${enlace}` : ""}\r\n\r\nTranscripción (minuto:segundo al inicio de cada línea):\r\n${lineas.join("\r\n")}\r\n\r\nDevuelve la guía con este formato:\r\n{"resumen":"...","temas":[{"titulo":"...","inicio":"12:40","detalle":"..."}]}`;
+  const lista = temas.length
+    ? `\r\n\r\nTemas del examen (id: nombre). Para cada tema de la clase elige el id que mejor encaje; si ninguno encaja, deja "":\r\n${temas
+        .slice(0, 200)
+        .map((t) => `- ${t.id}: ${t.nombre}`)
+        .join("\r\n")}`
+    : "";
+  return `Clase: ${titulo || "sin título"}${enlace ? `\nEnlace: ${enlace}` : ""}\r\n\r\nTranscripción (minuto:segundo al inicio de cada línea):\r\n${lineas.join("\r\n")}${lista}\r\n\r\nDevuelve la guía con este formato:\r\n{"resumen":"...","temas":[{"titulo":"...","inicio":"12:40","tema":"<id de la lista o vacío>","detalle":"..."}]}`;
 }
 
 export function promptExplicar(unidad: unknown, claves: Record<string, string | null>, temas: string) {

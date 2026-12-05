@@ -22,6 +22,8 @@ export interface TemaGuia {
   titulo: string;
   t: number;
   detalle?: string;
+  /** Tema del banco (por ejemplo `mat-proporcion`) para enlazarlo en Reforzar. */
+  tema?: string;
 }
 
 export interface Guia {
@@ -155,7 +157,13 @@ function limpiarGuia(v: unknown): Guia | null {
     const t = leerTiempo(x?.t ?? x?.inicio ?? x?.start ?? x?.segundos ?? x?.time);
     if (!titulo || t == null) continue;
     const detalle = limpiar(x?.detalle ?? x?.explicacion ?? x?.summary ?? x?.detail, 1200);
-    temas.push({ titulo, t, detalle: detalle || undefined });
+    const tema = String(x?.tema ?? x?.temaId ?? "").trim().toLowerCase();
+    temas.push({
+      titulo,
+      t,
+      detalle: detalle || undefined,
+      tema: /^[a-z]{3}-[a-z0-9-]{1,60}$/.test(tema) ? tema : undefined,
+    });
     if (temas.length >= 60) break;
   }
   if (!temas.length) return null;

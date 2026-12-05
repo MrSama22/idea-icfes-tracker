@@ -437,8 +437,15 @@ export async function ejecutar(e: any, clave?: string | string[] | null) {
           .filter((l: any) => l.texto.trim())
       : [];
     if (!lineas.length) throw new Error("La clase no tiene subtítulos: primero hay que conseguirlos o importarlos.");
+    // Temas del banco que manda el navegador: sirven para enlazar la guía con Reforzar.
+    const temas = Array.isArray(e.temas)
+      ? e.temas
+          .map((t: any) => ({ id: String(t?.id ?? "").trim().toLowerCase(), nombre: String(t?.nombre ?? "").trim() }))
+          .filter((t: { id: string; nombre: string }) => /^[a-z]{3}-[a-z0-9-]{1,60}$/.test(t.id) && t.nombre)
+          .slice(0, 200)
+      : [];
     const content: any[] = [
-      { type: "text", text: promptGuia(String(e.titulo ?? ""), String(e.enlace ?? ""), lineas) },
+      { type: "text", text: promptGuia(String(e.titulo ?? ""), String(e.enlace ?? ""), lineas, temas) },
     ];
     return askJSON("explicar", content, SYS_GUIA, clave);
   }
