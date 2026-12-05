@@ -8,10 +8,11 @@ import { almacenMemoria } from "../../../../netlify/shared/almacen.ts";
 import { manejarAuth } from "../../../../netlify/shared/api-auth.ts";
 import { manejarAdmin } from "../../../../netlify/shared/api-admin.ts";
 import { manejarCartillas } from "../../../../netlify/shared/api-cartillas.ts";
+import { manejarClases } from "../../../../netlify/shared/api-clases.ts";
 
 const trabajos = new Map<string, any>();
 const SIN_CLAVE =
-  "Añade tu clave de IA en «Mis cartillas» (una gratis de Gemini, Groq, OpenRouter o Mistral) para poder subir cartillas.";
+  "Añade tu clave de IA en «Mis cartillas» (una gratis de Gemini, Groq, OpenRouter o Mistral) para poder usar la IA.";
 
 export function devShim(app: Hono<any>) {
   const almacen = almacenMemoria();
@@ -60,4 +61,6 @@ export function devShim(app: Hono<any>) {
   app.all("/api/global/:id", (c) =>
     manejarCartillas(c.req.raw, { almacen, id: c.req.param("id"), global: true }),
   );
+  app.all("/api/clases", (c) => manejarClases(c.req.raw, { almacen, accion: "" }));
+  app.all("/api/clases/:accion", (c) => manejarClases(c.req.raw, { almacen, accion: c.req.param("accion") }));
 }

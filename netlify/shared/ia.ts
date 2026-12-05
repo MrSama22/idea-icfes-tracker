@@ -1,7 +1,7 @@
 // Núcleo de los trabajos de IA (lo usan la función de Netlify y el servidor local de desarrollo).
 import { createGateway, generateText } from "ai";
 import { clavesServidor, normalizarClaves } from "./claves.ts";
-import { SYS_EXPLICAR, SYS_EXTRAER, promptExplicar, promptExtraer } from "./prompts.ts";
+import { SYS_EXPLICAR, SYS_EXTRAER, SYS_GUIA, promptExplicar, promptExtraer, promptGuia } from "./prompts.ts";
 import temas from "./temas.json" with { type: "json" };
 
 const M_EXTRAER = "google/gemini-3.1-pro-preview";
@@ -428,6 +428,19 @@ export async function ejecutar(e: any, clave?: string | string[] | null) {
     const imgs: string[] = e.imagenes.slice(0, 2);
     const content: any[] = [{ type: "text", text: promptExtraer(imgs.length, e.materia ?? null, e.pagina, e.total) }, ...imgs.map(imagen)];
     return askJSON("extraer", content, SYS_EXTRAER, clave);
+  }
+  if (e.tipo === "guia") {
+    // Guía de una clase de Repasos: solo texto, con los minutos de la transcripción.
+    const lineas = Array.isArray(e.subtitulos)
+      ? e.subtitulos
+          .map((l: any) => ({ t: Number(l?.t) || 0, texto: String(l?.texto ?? "") }))
+          .filter((l: any) => l.texto.trim())
+      : [];
+    if (!lineas.length) throw new Error("La clase no tiene subtítulos: primero hay que conseguirlos o importarlos.");
+    const content: any[] = [
+      { type: "text", text: promptGuia(String(e.titulo ?? ""), String(e.enlace ?? ""), lineas) },
+    ];
+    return askJSON("explicar", content, SYS_GUIA, clave);
   }
   const materia = e.materia as keyof typeof temas;
   const lista = (temas[materia] ?? []).map((t: any) => `- ${t.id}: ${t.nombre} — ${t.desc}`).join("\n");

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowRight, Check, ChevronLeft, Lightbulb, ListChecks, Play, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Lightbulb, ListChecks, Play, RotateCcw, TriangleAlert, X, Youtube } from "lucide-react";
 import { Shell, SectionTitle } from "../components/shell";
 import { Md } from "../components/md";
 import { Burbuja } from "../components/pregunta";
@@ -85,9 +85,17 @@ export function ReforzarPage() {
   return (
     <Shell
       right={
-        <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="size-4" /> Inicio
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/reforzar/clases"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-semibold transition hover:border-foreground"
+          >
+            <Youtube className="size-4 text-accent" /> Mis clases
+          </Link>
+          <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ChevronLeft className="size-4" /> Inicio
+          </Link>
+        </div>
       }
     >
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">

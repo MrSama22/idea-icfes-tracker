@@ -9,6 +9,7 @@ import GenerarPage from "./pages/generar";
 import ExamenPage from "./pages/examen";
 import ResultadoPage from "./pages/resultado";
 import { ReforzarPage, TemaPage } from "./pages/reforzar";
+import ClasesPage from "./pages/clases";
 import CartillasPage from "./pages/cartillas";
 import EntrarPage from "./pages/entrar";
 import AdminPage from "./pages/admin";
@@ -27,6 +28,7 @@ function App() {
         <Route path="/p/:id" component={ExamenPage} />
         <Route path="/p/:id/resultado" component={ResultadoPage} />
         <Route path="/reforzar" component={ReforzarPage} />
+        <Route path="/reforzar/clases" component={ClasesPage} />
         <Route path="/reforzar/:tema" component={TemaPage} />
         <Route path="/cartillas" component={CartillasPage} />
         <Route path="/entrar" component={EntrarPage} />

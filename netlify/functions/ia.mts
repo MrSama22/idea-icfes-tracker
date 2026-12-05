@@ -12,7 +12,7 @@ const LIMITE_DIARIO = 1500; // freno simple contra abuso
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const SIN_CLAVE =
-  "Añade tu clave de IA en «Mis cartillas» (una gratis de Gemini, Groq, OpenRouter o Mistral; también vale una de OpenAI con saldo) para poder subir cartillas.";
+  "Añade tu clave de IA en «Mis cartillas» (una gratis de Gemini, Groq, OpenRouter o Mistral; también vale una de OpenAI con saldo) para poder usar la IA.";
 
 export default async (req: Request, context: Context) => {
   const job = String(context.params.job ?? "");
@@ -44,7 +44,7 @@ export default async (req: Request, context: Context) => {
   let entrada: any;
   try {
     entrada = JSON.parse(texto);
-    if (!["extraer", "explicar"].includes(entrada.tipo)) throw 0;
+    if (!["extraer", "explicar", "guia"].includes(entrada.tipo)) throw 0;
   } catch {
     return json({ error: "Datos inválidos" }, 400);
   }

@@ -1,4 +1,5 @@
-// Prompts del servidor para convertir cartillas subidas por el estudiante en preguntas del banco.
+// Prompts del servidor: cartillas subidas por el estudiante y guías de las clases de Repasos.
+import { mmss } from "./subtitulos.ts";
 export const MATS = ["MAT", "LEC", "CIE", "SOC", "ING"] as const;
 
 export const SYS_EXTRAER = `Eres un transcriptor experto de cartillas y cuadernillos de preparación para el examen Saber 11 (ICFES, Colombia).
@@ -39,6 +40,32 @@ Si la página no tiene preguntas (portada, instrucciones, índice), devuelve "un
 export const SYS_EXPLICAR = `Eres un profesor colombiano experto en el examen Saber 11 (ICFES). Explicas a un estudiante de grado 11 de forma MUY clara, sencilla, cálida y explícita, en español de Colombia (tuteo). Nada de jerga innecesaria.
 Te doy una unidad de preguntas (transcrita de una cartilla) y, cuando existe, la respuesta correcta de la cartilla. Si te doy la clave, es la correcta: explica por qué. Si NO hay clave, resuelve la pregunta con mucho cuidado y decide tú la respuesta correcta.
 Para matemáticas y ciencias muestra el procedimiento paso a paso con los números concretos. Usa Markdown; fórmulas en LaTeX con $...$ (no uses $ para pesos dentro de fórmulas). No te autocorrijas en el texto. Responde SOLO JSON válido.`;
+
+export const SYS_GUIA = `Eres un profesor colombiano experto en el examen Saber 11 (ICFES). Recibes la transcripción de una clase grabada (preicfes, refuerzo o repaso) con marcas de tiempo, y preparas una guía de estudio ordenada para que el estudiante repase sin volver a ver todo el video.
+Reglas:
+- Detecta los temas que de verdad se explican. Fuera saludos, avisos de la plataforma y despedidas: entre 5 y 14 temas.
+- Cada tema lleva el minuto EXACTO de la transcripción donde empieza, tomado de una marca que ya esté en el texto ([m:ss] o [h:mm:ss]). Nunca inventes ni aproximes un tiempo que no aparezca.
+- "titulo": 2 a 6 palabras y concreto (por ejemplo «Regla de tres», «Idea principal», «Ecuaciones de primer grado»).
+- "detalle": 2 a 4 frases con lo que dijo el profesor: qué es, cómo se hace y el ejemplo o la advertencia que dio. Español de Colombia, tuteo, claro y sin jerga.
+- Si en el tema hay matemáticas o fórmulas, escríbelas en LaTeX con $...$ dentro de "detalle".
+- "resumen": 2 a 3 frases con lo esencial de toda la clase.
+- No inventes contenido que no esté en la transcripción. Si algo quedó incompleto, dilo tal cual.
+- Responde SOLO con JSON válido.`;
+
+export function promptGuia(titulo: string, enlace: string, subtitulos: { t: number; texto: string }[]) {
+  const lineas: string[] = [];
+  let total = 0;
+  for (const s of subtitulos) {
+    const linea = `[${mmss(s.t)}] ${s.texto}`;
+    if (total + linea.length > 90_000) {
+      lineas.push("[…la transcripción sigue más allá de lo que cabe aquí]");
+      break;
+    }
+    lineas.push(linea);
+    total += linea.length;
+  }
+  return `Clase: ${titulo || "sin título"}${enlace ? `\nEnlace: ${enlace}` : ""}\r\n\r\nTranscripción (minuto:segundo al inicio de cada línea):\r\n${lineas.join("\r\n")}\r\n\r\nDevuelve la guía con este formato:\r\n{"resumen":"...","temas":[{"titulo":"...","inicio":"12:40","detalle":"..."}]}`;
+}
 
 export function promptExplicar(unidad: unknown, claves: Record<string, string | null>, temas: string) {
   return `Unidad (JSON):
