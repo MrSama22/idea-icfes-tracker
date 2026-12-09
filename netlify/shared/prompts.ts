@@ -7,10 +7,14 @@ Transcribes con total fidelidad (sin resumir, sin corregir, sin inventar) las pr
 Reglas:
 - Usa Markdown. Tablas sencillas de texto/números como tablas Markdown.
 - Matemáticas en LaTeX con $...$ (en línea) o $$...$$ (bloque). Toda fórmula va entre $...$: nunca dejes un comando suelto como \\frac{5}{100} sin delimitadores. Dentro de LaTeX escribe \\% para porcentaje. NO uses $ para pesos dentro de fórmulas: escribe "pesos" o \\text{\\$}.
+- Copia las palabras COMPLETAS: si una palabra se parte al final de una línea, únela («estadís ticas» → «estadísticas»). No omitas tildes, eñes, grados ni signos.
+- Lee la página de arriba abajo y no pierdas preguntas: comprueba que cada pregunta que empieza en la página tiene su enunciado y TODAS sus opciones (A, B, C, D). Si la página tiene dos columnas, termina una columna antes de pasar a la otra.
 - Gráficas, diagramas, mapas, dibujos, esquemas, caricaturas, avisos ilustrados y tablas complejas NO se transcriben: se marcan como figura con su caja,
   y en el texto se pone el marcador {{FIG:k}} donde va la figura (k = índice dentro de esa lista de figuras, desde 0).
-- box_2d = [ymin, xmin, ymax, xmax] normalizado 0-1000 sobre la imagen indicada por "pagina" (0 = primera imagen enviada, 1 = segunda). Incluye títulos, ejes y rótulos; deja un pequeño margen.
-- La caja debe abarcar la figura ENTERA (nunca una franja ni un pedazo suelto). Si no puedes encuadrarla completa, no la marques como figura.
+- box_2d = [ymin, xmin, ymax, xmax] normalizado 0-1000 sobre la imagen indicada por "pagina" (0 = primera imagen enviada, 1 = segunda).
+- La caja debe abarcar la figura ENTERA: el dibujo, los ejes, las flechas, las letras (P, Q, O), los números, la leyenda, el título y el rótulo «Figura N». Antes de responder, recorre con la vista los cuatro bordes del dibujo. Si algo de la figura queda fuera de la caja, AGRANDA la caja hasta que entre todo.
+- Deja un margen de 1 % de la página por cada lado de la caja, y la caja no puede llevar dos figuras ni el texto del enunciado.
+- Si la figura es una franja de una sola línea de texto, NO es una figura: transcríbela como texto.
 - Si el material común es solo texto (un párrafo, un aviso escrito), va completo en "contexto" y "contexto_figuras" queda vacío: el texto nunca se recorta como figura.
 - Ignora encabezados, pies de página, números de página, logos, publicidad e instrucciones generales del examen.
 - No incluyas el rótulo "Pregunta N" ni frases como "RESPONDA LAS PREGUNTAS X A Y DE ACUERDO CON..." dentro de los textos.
@@ -35,7 +39,8 @@ Formato:
  "claves": {"<n>": "A", ...} | {}
 }
 "n" es el número de la pregunta tal como aparece en la cartilla. "marcada" es la respuesta correcta SOLO si la página la indica explícitamente junto a la pregunta (p. ej. "Respuesta: C"), si no null.
-"descripcion" de cada figura: describe con detalle lo que muestra (ejes, valores, rótulos) para que otro modelo pueda razonar sin verla.
+"descripcion" de cada figura: describe con detalle lo que muestra (ejes, valores, rótulos, medidas) para que otro modelo pueda razonar sin verla.
+Antes de dar cada caja, mira otra vez la figura completa: si le falta el borde, un eje, una etiqueta o el rótulo «Figura», agranda la caja. Una caja que solo cubre una línea de texto está mal.
 Si la página no tiene preguntas (portada, instrucciones, índice), devuelve "unidades": [].`;
 }
 

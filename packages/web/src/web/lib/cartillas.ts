@@ -438,13 +438,14 @@ async function subirUno(
           onPaso?.(`Leyendo página ${i} de ${doc.numPages}…`);
           const page = await doc.getPage(i);
           const v1 = page.getViewport({ scale: 1 });
-          const vp = page.getViewport({ scale: 1400 / v1.width });
+          // 2000 px de ancho: el texto se lee mejor y las figuras se recortan nítidas.
+          const vp = page.getViewport({ scale: 2000 / v1.width });
           const cv = document.createElement("canvas");
           cv.width = Math.round(vp.width);
           cv.height = Math.round(vp.height);
           await page.render({ canvas: cv, viewport: vp }).promise;
           n++;
-          await idb.set("paginas", `${id}:${n}`, await aJpeg(cv, cv.width, cv.height));
+          await idb.set("paginas", `${id}:${n}`, await aJpeg(cv, cv.width, cv.height, 2000, 0.9));
           try { page.cleanup(); } catch { /* sin importancia */ }
         }
         try { await tarea.destroy(); } catch { /* sin importancia */ }
@@ -452,7 +453,7 @@ async function subirUno(
         onPaso?.(`Leyendo imagen ${n + 1}…`);
         const bmp = await createImageBitmap(f);
         n++;
-        await idb.set("paginas", `${id}:${n}`, await aJpeg(bmp, bmp.width, bmp.height, 1600));
+        await idb.set("paginas", `${id}:${n}`, await aJpeg(bmp, bmp.width, bmp.height, 2000, 0.9));
       }
       if (n >= MAX_PAGINAS) break;
     }
@@ -577,8 +578,18 @@ async function extraer(id: string) {
         p,
         `${id}-p${n}`,
         async () => {
-          const imagenes = [await idb.get<string>("paginas", `${id}:${n}`)];
-          const sig = n < c.total ? await idb.get<string>("paginas", `${id}:${n + 1}`) : undefined;
+          // La página se guarda en grande (para recortar figuras nítidas) y se envía a la IA a 1400 px:
+          // así el recorte sale mejor sin que la lectura cueste más.
+          const enviar = async (src: string | undefined) => {
+            if (!src) return undefined;
+            const im = await cargarImg(src);
+            return aJpeg(im, im.naturalWidth, im.naturalHeight, 1400, 0.86);
+          };
+          const imagenes: string[] = [];
+          const propia = await enviar(await idb.get<string>("paginas", `${id}:${n}`));
+          if (!propia) throw new Error("Esta página ya no está en este navegador. Sube el archivo otra vez.");
+          imagenes.push(propia);
+          const sig = n < c.total ? await enviar(await idb.get<string>("paginas", `${id}:${n + 1}`)) : undefined;
           if (sig) imagenes.push(sig);
           const m = c.materia ? MATERIAS.find((x) => x.id === c.materia)!.nombre : null;
           return { tipo: "extraer", imagenes, materia: m, pagina: n, total: c.total };
@@ -630,12 +641,19 @@ async function ensamblar(id: string) {
     const im = await pagina(n + (f?.pagina === 1 ? 1 : 0));
     const b = f?.box_2d;
     if (!im || !Array.isArray(b) || b.length !== 4) return null;
-    const [y0, x0, y1, x1] = b.map((v: number) => Math.max(0, Math.min(1000, v)) / 1000);
-    const sx = x0 * im.naturalWidth;
-    const sy = y0 * im.naturalHeight;
-    const sw = (x1 - x0) * im.naturalWidth;
-    const sh = (y1 - y0) * im.naturalHeight;
-    if (sw < 20 || sh < 20) return null;
+    const W = im.naturalWidth;
+    const H = im.naturalHeight;
+    const [y0, x0, y1, x1] = b.map((v: number) => Math.max(0, Math.min(1000, Number(v) || 0)) / 1000);
+    // Un poco de margen: la caja de la IA a veces deja fuera el rótulo «Figura» o el borde del dibujo.
+    const mx = W * 0.012;
+    const my = H * 0.01;
+    const sx = Math.max(0, x0 * W - mx);
+    const sy = Math.max(0, y0 * H - my);
+    const ex = Math.min(W, x1 * W + mx);
+    const ey = Math.min(H, y1 * H + my);
+    const sw = ex - sx;
+    const sh = ey - sy;
+    if (sw < 40 || sh < 40) return null;
     const cv = document.createElement("canvas");
     cv.width = Math.round(sw);
     cv.height = Math.round(sh);
@@ -643,8 +661,21 @@ async function ensamblar(id: string) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    // Control: un recorte casi vacío o una franja de texto no sirven como figura.
+    const prueba = document.createElement("canvas");
+    prueba.width = 40;
+    prueba.height = 40;
+    const p2 = prueba.getContext("2d")!;
+    p2.drawImage(cv, 0, 0, 40, 40);
+    const px = p2.getImageData(0, 0, 40, 40).data;
+    let tinta = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] < 190 || px[i + 1] < 190 || px[i + 2] < 190) tinta++;
+    const parte = tinta / 1600;
+    // Franja ancha y baja = una línea de texto que la IA marcó como figura.
+    const franja = sh < H * 0.05 && sw > W * 0.4;
+    if (parte < 0.015 || (franja && parte < 0.05)) return null;
     // w/h a la escala de las figuras oficiales (el visor las reduce al 62 %)
-    return { f: cv.toDataURL("image/jpeg", 0.85), w: Math.round(sw * 0.94), h: Math.round(sh * 0.94), alt: String(f.descripcion ?? "") };
+    return { f: cv.toDataURL("image/jpeg", 0.9), w: Math.round(sw * 0.94), h: Math.round(sh * 0.94), alt: String(f.descripcion ?? "") };
   };
   const figs = async (n: number, xs: any[] | undefined) => (await Promise.all((xs ?? []).map((f) => recortar(n, f)))).filter(Boolean) as Figura[];
 
