@@ -1,6 +1,7 @@
 // Banco de preguntas oficiales (cuadernillos ICFES) + generador de simulacros + estadísticas por tema.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cartillas, firmaGlobal } from "./cartillas";
+import { arreglarTexto } from "./latex";
 import { MATERIAS, qkey, type MateriaId, type Practica, type PracticaItem } from "./domain";
 
 export interface Figura {
@@ -105,6 +106,24 @@ export function cargarBase(): Promise<Base> {
   return promesa;
 }
 
+/**
+ * Las cartillas ya subidas traen a veces el LaTeX mal delimitado (o partido por un salto de línea) y
+ * el estudiante veía el código crudo. Aquí se corrige al cargar, sin volver a leer el PDF.
+ */
+function arreglarUnidad(u: Unidad) {
+  u.contexto = arreglarTexto(u.contexto ?? "");
+  for (const q of u.preguntas) {
+    q.enunciado = arreglarTexto(q.enunciado ?? "");
+    q.resumen = arreglarTexto(q.resumen ?? "");
+    q.explicacion = arreglarTexto(q.explicacion ?? "");
+    q.mejorar = arreglarTexto(q.mejorar ?? "");
+    q.trampa = arreglarTexto(q.trampa ?? "");
+    q.estrategia = arreglarTexto(q.estrategia ?? "");
+    for (const o of q.opciones) o.t = arreglarTexto(o.t ?? "");
+    for (const k of Object.keys(q.porque ?? {})) q.porque[k] = arreglarTexto(q.porque[k] ?? "");
+  }
+}
+
 /** Banco oficial + preguntas de las cartillas subidas y activas. */
 function componer(): Banco | null {
   if (!base) return null;
@@ -113,6 +132,7 @@ function componer(): Banco | null {
   // las prácticas viejas pueden referirse a cartillas desactivadas: igual se pueden abrir
   for (const c of cartillas.get()) for (const u of c.unidades) b.porId.set(u.id, u);
   for (const u of b.unidades) b.porId.set(u.id, u);
+  for (const u of b.unidades) arreglarUnidad(u);
   for (const [m, ts] of Object.entries(b.temas)) for (const t of ts) b.temaPorId.set(t.id, { ...t, materia: m as MateriaId });
   for (const u of b.unidades) for (const q of u.preguntas) if (!b.temaPorId.has(q.tema)) q.tema = b.temas[u.materia]?.[0]?.id ?? q.tema;
   return b;

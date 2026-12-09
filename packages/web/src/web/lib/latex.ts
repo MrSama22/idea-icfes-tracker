@@ -160,19 +160,70 @@ function cierreDeMath(t: string, desde: number, delim: "$" | "$$", hasta = t.len
   return -1;
 }
 
+/** Dentro de una fórmula, un «$» escapado (pesos) cerraría la fórmula antes de tiempo: se cambia por
+ * un carácter equivalente. */
+export function arreglarPesos(t: string) {
+  const BS = String.fromCharCode(92); // la barra invertida
+  if (!t.includes(BS + "$")) return t;
+  let out = "";
+  let delim = "";
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c === BS) {
+      if (t[i + 1] === "$") out += delim ? "{" + BS + "char36}" : BS + "$";
+      else out += c + (t[i + 1] ?? "");
+      i++;
+      continue;
+    }
+    if (c === "$") {
+      let d = t[i + 1] === "$" ? "$$" : "$";
+      if (delim === "$") d = "$"; // dentro de $…$ solo cierra un $
+      delim = delim ? "" : d;
+      out += d;
+      i += d.length - 1;
+      continue;
+    }
+    out += c;
+  }
+  return out;
+}
+
+/** Deja un texto listo para Markdown: fórmulas bien delimitadas y sin LaTeX crudo. Sirve igual para
+ * lo que se dibuja ahora y para las preguntas que ya estaban guardadas. */
+export function arreglarTexto(t: string) {
+  if (!t) return t;
+  if (!t.includes("$") && !t.includes(String.fromCharCode(92))) return t;
+  return arreglarPesos(envolverLatex(t));
+}
+
 /**
- * Encierra en $…$ los comandos LaTeX que vengan sueltos, sin tocar lo que ya está delimitado
- * ni el código en línea. Sirve para preguntas viejas o mal transcritas.
- */
-/**
- * Formularios que Markdown no reconoce: una fórmula transcrita a veces viene partida por un salto
+ * Fórmulas que Markdown no reconoce: una fórmula transcrita a veces viene partida por un salto
  * de línea ("$( x =" y en la línea siguiente "\frac{…}$"), así que KaTeX no la dibuja y el
  * estudiante ve el LaTeX crudo. Aquí se juntan esas líneas en una sola fórmula.
  */
+/** «\$x^2\$»: dos pesos escapados que en realidad delimitan una fórmula. */
+function desescaparDolares(t: string, BS: string, trae: (s: string) => boolean) {
+  let salida = "";
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === BS && t[i + 1] === "$") {
+      const fin = t.indexOf(BS + "$", i + 2);
+      const dentro = fin === -1 ? "" : t.slice(i + 2, fin);
+      if (fin !== -1 && trae(dentro) && dentro.trim() === dentro && !dentro.includes("\n")) {
+        salida += "$" + dentro + "$";
+        i = fin + 1;
+        continue;
+      }
+    }
+    salida += t[i];
+  }
+  return salida;
+}
+
 export function normalizarDelimitadores(texto: string) {
   const BS = String.fromCharCode(92); // la barra invertida
   if (!texto.includes("$")) return texto;
   const trae = (s: string) => s.includes(BS) || s.includes("^") || s.includes("_");
+  texto = desescaparDolares(texto, BS, trae);
   let salida = "";
   for (let i = 0; i < texto.length; i++) {
     const c = texto[i];
@@ -210,6 +261,10 @@ export function normalizarDelimitadores(texto: string) {
   return salida;
 }
 
+/**
+ * Encierra en $…$ los comandos LaTeX que vengan sueltos, sin tocar lo que ya está delimitado
+ * ni el código en línea. Sirve para preguntas viejas o mal transcritas.
+ */
 export function envolverLatex(texto: string) {
   texto = normalizarDelimitadores(texto);
   // también interesan las potencias sueltas ("10^{-2}"), que no llevan ningún comando
