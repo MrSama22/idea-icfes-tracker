@@ -12,6 +12,8 @@ import {
   useGlobales,
   type Cartilla,
 } from "../lib/cartillas";
+import type { Figura } from "../lib/banco";
+import { Modal } from "./examen";
 import { auth, useAuth } from "../lib/auth";
 import { MATERIAS, type MateriaId } from "../lib/domain";
 import { store } from "../lib/store";
@@ -561,6 +563,15 @@ function Barra({ hechas, total, label }: { hechas: number; total: number; label:
 function Item({ c, admin, onPracticar }: { c: Cartilla; admin: boolean; onPracticar: () => void }) {
   const pr = progreso(c);
   const [borrar, setBorrar] = useState(false);
+  const [figuras, setFiguras] = useState(false);
+  // Cada figura guardada con su destino, para poder cambiarla o quitarla sin leer el PDF otra vez.
+  const imagenes: { clave: string; etiqueta: string; f: Figura | null }[] = c.unidades.flatMap((u) => [
+    ...(u.contextoFiguras ?? []).map((f, k) => ({ clave: `ctx:${u.id}:${k}`, etiqueta: `Texto común (preguntas ${u.preguntas[0]?.n ?? "?"}…)`, f })),
+    ...u.preguntas.flatMap((q) => (q.figuras ?? []).map((f, k) => ({ clave: `q:${u.id}:${q.n}:${k}`, etiqueta: `Pregunta ${q.n}`, f }))),
+    ...u.preguntas
+      .filter((q) => !(q.figuras ?? []).length && /figura|gr[aá]fica|tabla|imagen|diagrama/i.test(q.enunciado ?? ""))
+      .map((q) => ({ clave: `q:${u.id}:${q.n}:0`, etiqueta: `Pregunta ${q.n} (sin figura)`, f: null })),
+  ]);
   // Materia detectada en cada pregunta (una cartilla puede mezclar varias).
   const mats = MATERIAS.map((m) => ({
     m,
@@ -648,6 +659,14 @@ function Item({ c, admin, onPracticar }: { c: Cartilla; admin: boolean; onPracti
             <Play className="size-3.5 fill-current" /> Practicar esta cartilla
           </button>
         )}
+        {c.fase === "listo" && imagenes.length > 0 && (
+          <button
+            onClick={() => setFiguras(true)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-semibold"
+          >
+            <ImageIcon className="size-3.5" /> Figuras
+          </button>
+        )}
         {c.fase === "error" && c.total > 0 && (
           <button onClick={() => cartillas.reintentar(c.id)} className="inline-flex h-10 items-center gap-1.5 rounded-md border border-foreground px-3 text-sm font-semibold">
             <RotateCcw className="size-3.5" /> Reintentar
@@ -692,6 +711,53 @@ function Item({ c, admin, onPracticar }: { c: Cartilla; admin: boolean; onPracti
           </button>
         )}
       </div>
+      {figuras && (
+        <Modal titulo="Figuras de la cartilla" onClose={() => setFiguras(false)}>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Si una figura salió cortada o falta, elige la imagen correcta con «Cambiar». Queda guardada en esta cartilla
+            (y en tu cuenta), sin leer el PDF otra vez.
+          </p>
+          <ul className="space-y-2">
+            {imagenes.map((x) => (
+              <li key={x.clave} className="flex items-start gap-3 rounded-lg border border-border p-2">
+                {x.f ? (
+                  <img src={x.f.f} alt="" className="h-16 w-24 shrink-0 rounded border border-border bg-white object-contain" />
+                ) : (
+                  <span className="grid h-16 w-24 shrink-0 place-items-center rounded border border-dashed border-border text-[10px] text-muted-foreground">
+                    sin figura
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{x.etiqueta}</span>
+                  <span className="mt-1.5 flex flex-wrap gap-2">
+                    <label className="cursor-pointer rounded-md border border-border px-2.5 py-1 text-xs font-semibold hover:border-foreground">
+                      Cambiar
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void cartillas.cambiarFigura(c.id, x.clave, f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {x.f && (
+                      <button
+                        onClick={() => void cartillas.cambiarFigura(c.id, x.clave, null)}
+                        className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-accent"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
     </li>
   );
 }

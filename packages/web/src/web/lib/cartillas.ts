@@ -185,6 +185,39 @@ export const cartillas = {
     }
     await cargarGlobales();
   },
+  /**
+   * Cambia o quita una figura ya guardada, sin volver a leer el PDF (por ejemplo una que salió
+   * cortada). `destino` es "ctx:<unidad>:<k>" para el texto común o "q:<unidad>:<n>:<k>" para una
+   * pregunta. Con `archivo` en null se quita la figura.
+   */
+  async cambiarFigura(id: string, destino: string, archivo: File | null) {
+    const c = lista.find((x) => x.id === id);
+    if (!c || c.fase !== "listo") return;
+    const nueva = archivo ? await aFigura(archivo) : null;
+    const [tipo, uid, a, b] = destino.split(":");
+    const unidades = c.unidades.map((u) => {
+      if (u.id !== uid) return u;
+      if (tipo === "ctx") {
+        const fs = [...(u.contextoFiguras ?? [])];
+        if (nueva) fs[Number(a)] = nueva;
+        else fs.splice(Number(a), 1);
+        return { ...u, contextoFiguras: fs };
+      }
+      return {
+        ...u,
+        preguntas: u.preguntas.map((q) => {
+          if (String(q.n) !== a) return q;
+          const fs = [...(q.figuras ?? [])];
+          if (nueva) fs[Number(b)] = nueva;
+          else fs.splice(Number(b), 1);
+          return { ...q, figuras: fs };
+        }),
+      };
+    });
+    const otra: Cartilla = { ...c, unidades, sincronizada: false };
+    await guardar(otra);
+    void subir(otra);
+  },
   async reintentar(id: string) {
     const c = lista.find((x) => x.id === id);
     if (!c) return;
@@ -279,6 +312,26 @@ async function aJpeg(fuente: CanvasImageSource, w: number, h: number, maxW = 140
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(fuente, 0, 0, cv.width, cv.height);
   return cv.toDataURL("image/jpeg", calidad);
+}
+
+/** Imagen que elige el estudiante → figura guardada (JPEG, sin pasar de 1400 px de ancho). */
+async function aFigura(f: File): Promise<Figura> {
+  const bmp = await createImageBitmap(f);
+  const s = Math.min(1, 1400 / bmp.width);
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * s);
+  cv.height = Math.round(bmp.height * s);
+  const ctx = cv.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+  // El visor reduce las figuras al 62 %: así la imagen nueva se ve a su tamaño.
+  return {
+    f: cv.toDataURL("image/jpeg", 0.85),
+    w: Math.round(cv.width / 0.62),
+    h: Math.round(cv.height / 0.62),
+    alt: f.name.replace(/\.[^.]+$/, ""),
+  };
 }
 
 const esPdf = (f: File) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
