@@ -164,7 +164,54 @@ function cierreDeMath(t: string, desde: number, delim: "$" | "$$", hasta = t.len
  * Encierra en $…$ los comandos LaTeX que vengan sueltos, sin tocar lo que ya está delimitado
  * ni el código en línea. Sirve para preguntas viejas o mal transcritas.
  */
+/**
+ * Formularios que Markdown no reconoce: una fórmula transcrita a veces viene partida por un salto
+ * de línea ("$( x =" y en la línea siguiente "\frac{…}$"), así que KaTeX no la dibuja y el
+ * estudiante ve el LaTeX crudo. Aquí se juntan esas líneas en una sola fórmula.
+ */
+export function normalizarDelimitadores(texto: string) {
+  const BS = String.fromCharCode(92); // la barra invertida
+  if (!texto.includes("$")) return texto;
+  const trae = (s: string) => s.includes(BS) || s.includes("^") || s.includes("_");
+  let salida = "";
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (c !== "$") {
+      salida += c;
+      continue;
+    }
+    const corte = texto.indexOf("\n\n", i);
+    const limite = corte === -1 ? texto.length : corte;
+    let cierre = -1;
+    for (let j = i + 1; j < limite; j++) {
+      if (texto[j] === BS) {
+        j++;
+        continue;
+      }
+      if (texto[j] === "$") {
+        cierre = j;
+        break;
+      }
+    }
+    const dentro = cierre === -1 ? "" : texto.slice(i + 1, cierre);
+    // si cierra en la misma línea se deja igual; si no, se juntan las líneas
+    if (cierre === -1 || !dentro.includes("\n") || !trae(dentro)) {
+      salida += c;
+      continue;
+    }
+    const unido = dentro
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .join(" ");
+    salida += "$" + unido + "$";
+    i = cierre;
+  }
+  return salida;
+}
+
 export function envolverLatex(texto: string) {
+  texto = normalizarDelimitadores(texto);
   // también interesan las potencias sueltas ("10^{-2}"), que no llevan ningún comando
   if (!texto || !(/\\[a-zA-Z]/.test(texto) || /[0-9]\s*\^\s*(?:-?[0-9]|\{)/.test(texto))) return texto;
   let salida = "";

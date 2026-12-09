@@ -10,6 +10,8 @@ Reglas:
 - Gráficas, diagramas, mapas, dibujos, esquemas, caricaturas, avisos ilustrados y tablas complejas NO se transcriben: se marcan como figura con su caja,
   y en el texto se pone el marcador {{FIG:k}} donde va la figura (k = índice dentro de esa lista de figuras, desde 0).
 - box_2d = [ymin, xmin, ymax, xmax] normalizado 0-1000 sobre la imagen indicada por "pagina" (0 = primera imagen enviada, 1 = segunda). Incluye títulos, ejes y rótulos; deja un pequeño margen.
+- La caja debe abarcar la figura ENTERA (nunca una franja ni un pedazo suelto). Si no puedes encuadrarla completa, no la marques como figura.
+- Si el material común es solo texto (un párrafo, un aviso escrito), va completo en "contexto" y "contexto_figuras" queda vacío: el texto nunca se recorta como figura.
 - Ignora encabezados, pies de página, números de página, logos, publicidad e instrucciones generales del examen.
 - No incluyas el rótulo "Pregunta N" ni frases como "RESPONDA LAS PREGUNTAS X A Y DE ACUERDO CON..." dentro de los textos.
 - Si una opción es una figura, su texto es "{{FIG:0}}" y su lista "figuras" tiene la caja.

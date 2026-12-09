@@ -7,8 +7,8 @@ import { materiaById } from "../lib/domain";
 import { cn } from "../lib/utils";
 
 export function rangoGrupo(nums: number[]) {
-  if (nums.length <= 1) return `pregunta ${nums[0]}`;
-  return `preguntas ${nums[0]} a ${nums[nums.length - 1]}`;
+  if (nums.length <= 1) return `la pregunta ${nums[0]}`;
+  return `las preguntas ${nums[0]} a ${nums[nums.length - 1]}`;
 }
 
 /** Texto común de un grupo de preguntas. Siempre se muestra completo. */
@@ -38,7 +38,7 @@ export function Contexto({
         aria-expanded={abierto}
       >
         <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-          Texto para las {rangoGrupo(nums)}
+          Texto para {rangoGrupo(nums)}
         </span>
         {plegable && (
           <span className="inline-flex items-center gap-1 text-xs font-medium">
