@@ -17,15 +17,18 @@ export function Contexto({
   plegable = true,
   abiertoInicial = true,
   className,
+  numeros,
 }: {
   u: Unidad;
   plegable?: boolean;
   abiertoInicial?: boolean;
   className?: string;
+  /** Números que ve el estudiante (en un simulacro no son los de la cartilla). */
+  numeros?: number[];
 }) {
   const [abierto, setAbierto] = useState(abiertoInicial);
   if (!u.contexto && !u.contextoFiguras.length) return null;
-  const nums = u.preguntas.map((p) => p.n);
+  const nums = numeros?.length ? numeros : u.preguntas.map((p) => p.n);
   return (
     <section
       data-testid="contexto"

@@ -89,6 +89,9 @@ if (typeof indexedDB !== "undefined") {
  * quedó en la unidad de la página previa. Si la numeración sigue y la unidad no trae texto propio, se
  * hereda el de la anterior, que es el mismo bloque («RESPONDA LAS PREGUNTAS 1 A 13…»).
  */
+/** Palabras con las que una pregunta pide el material que está antes (figura, texto, tabla…). */
+const PIDE_MATERIAL = /(figura|figuras|tabla|gr[aá]fica|imagen|diagrama|esquema|texto|lectura|p[aá]rrafo|anterior|anteriormente|arriba|mostrad[oa]s?|dibujo|mapa|ilustraci[oó]n|plantead[oa]s?)/i;
+
 export function heredarContexto(us: Unidad[]): Unidad[] {
   const salida: Unidad[] = [];
   const previa = new Map<MateriaId, Unidad>();
@@ -97,7 +100,11 @@ export function heredarContexto(us: Unidad[]): Unidad[] {
     const ultimaN = p?.preguntas[p.preguntas.length - 1]?.n;
     const sigue = ultimaN !== undefined && u.preguntas[0]?.n === ultimaN + 1;
     const vacia = !u.contexto && !u.contextoFiguras.length;
-    const hereda = vacia && sigue && !!(p!.contexto || p!.contextoFiguras.length);
+    // Solo si la pregunta PIDE el material («según la figura», «de acuerdo con el texto»).
+    // Antes bastaba con que la numeración siguiera, y así una pregunta suelta sobre otro tema
+    // (nº 20: lisosomas) se quedaba con el texto y la figura del grupo anterior (piedra en el estanque).
+    const pide = PIDE_MATERIAL.test(u.preguntas[0]?.enunciado ?? "");
+    const hereda = vacia && sigue && pide && !!(p!.contexto || p!.contextoFiguras.length);
     const fin = hereda ? { ...u, contexto: p!.contexto, contextoFiguras: p!.contextoFiguras } : u;
     salida.push(fin);
     // Encadenada: si la página siguiente también continúa, hereda igual.

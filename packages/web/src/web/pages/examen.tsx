@@ -118,6 +118,10 @@ export default function ExamenPage() {
   const blancas = flat.length - respondidas;
   const blancasItems = flat.filter((x) => !p.respuestas[x.key]);
   const tieneCtx = !!(it.u.contexto || it.u.contextoFiguras.length);
+  // Números que el estudiante ve para las preguntas que usan este texto (1, 2, 3…).
+  const posicionesGrupo = flat
+    .map((x, k) => (x.u.id === it.u.id && it.grupo.includes(x.q.n) ? k + 1 : 0))
+    .filter((k) => k > 0);
   const enPocoTiempo = limite && restante < 5 * 60000;
   const ultima = i === flat.length - 1;
 
@@ -188,7 +192,7 @@ export default function ExamenPage() {
         <div className={cn("grid grid-cols-1 gap-5", tieneCtx && "lg:grid-cols-2")}>
           {tieneCtx && (
             <div className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto scroll-fino">
-              <Contexto key={it.u.id} u={it.u} />
+              <Contexto key={it.u.id} u={it.u} numeros={posicionesGrupo} />
               {it.grupo.length < it.u.preguntas.length && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   De este texto salen {it.grupo.length} de sus {it.u.preguntas.length} preguntas.
