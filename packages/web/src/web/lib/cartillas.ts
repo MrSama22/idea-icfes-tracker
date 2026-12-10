@@ -92,6 +92,32 @@ if (typeof indexedDB !== "undefined") {
 /** Palabras con las que una pregunta pide el material que está antes (figura, texto, tabla…). */
 const PIDE_MATERIAL = /(figura|figuras|tabla|gr[aá]fica|imagen|diagrama|esquema|texto|lectura|p[aá]rrafo|anterior|anteriormente|arriba|mostrad[oa]s?|dibujo|mapa|ilustraci[oó]n|plantead[oa]s?)/i;
 
+/** Palabras que no dicen de qué trata el material (no cuentan como parecido). */
+const PALABRAS_VACIAS = new Set([
+  "acuerdo", "anterior", "aunque", "como", "cuando", "cual", "cuales", "cualquier", "desde",
+  "donde", "entre", "estos", "estas", "este", "esta", "figura", "grafica", "hacer", "hasta", "imagen",
+  "menos", "mientras", "mostrar", "muestra", "otras", "otro", "otra", "para", "porque", "pregunta",
+  "puede", "pueden", "segun", "siguiente", "sobre", "tabla", "tiene", "tienen", "todas", "todos", "texto",
+]);
+
+const palabras = (s: string) =>
+  new Set(
+    (s ?? "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .match(/[a-z]{5,}/g) ?? [],
+  );
+
+/** Palabras que comparten dos textos. Sirve para saber si la pregunta habla de lo mismo. */
+function parecido(a: string, b: string) {
+  const pa = palabras(a);
+  const pb = palabras(b);
+  let n = 0;
+  for (const w of pa) if (pb.has(w) && !PALABRAS_VACIAS.has(w)) n++;
+  return n;
+}
+
 export function heredarContexto(us: Unidad[]): Unidad[] {
   const salida: Unidad[] = [];
   const previa = new Map<MateriaId, Unidad>();
@@ -103,8 +129,16 @@ export function heredarContexto(us: Unidad[]): Unidad[] {
     // Solo si la pregunta PIDE el material («según la figura», «de acuerdo con el texto»).
     // Antes bastaba con que la numeración siguiera, y así una pregunta suelta sobre otro tema
     // (nº 20: lisosomas) se quedaba con el texto y la figura del grupo anterior (piedra en el estanque).
-    const pide = PIDE_MATERIAL.test(u.preguntas[0]?.enunciado ?? "");
-    const hereda = vacia && sigue && pide && !!(p!.contexto || p!.contextoFiguras.length);
+    const enunciado = u.preguntas[0]?.enunciado ?? "";
+    // O pide el material («según la figura») o habla de lo mismo que él (dos palabras en común).
+    // Con solo mirar la numeración se pegaba un texto de otro tema; con solo la palabra «figura»
+    // se quedaban sin texto preguntas que sí lo necesitan (tabla de precios de la página anterior).
+    const material = p ? `${p.contexto ?? ""} ${p.preguntas.map((x) => `${x.enunciado} ${x.opciones.map((o) => o.t).join(" ")}`).join(" ")}` : "";
+    const pide = PIDE_MATERIAL.test(enunciado);
+    const mismoTema = parecido(enunciado, material) >= 2;
+    // Si el material es solo una figura o tabla sin texto, no hay palabras que comparar.
+    const soloFigura = !(p?.contexto ?? "").trim();
+    const hereda = vacia && sigue && (soloFigura || pide || mismoTema) && !!(p!.contexto || p!.contextoFiguras.length);
     const fin = hereda ? { ...u, contexto: p!.contexto, contextoFiguras: p!.contextoFiguras } : u;
     salida.push(fin);
     // Encadenada: si la página siguiente también continúa, hereda igual.
