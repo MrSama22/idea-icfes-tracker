@@ -246,7 +246,7 @@ export function normalizarDelimitadores(texto: string) {
   let salida = "";
   for (let i = 0; i < texto.length; i++) {
     const c = texto[i];
-    if (c !== "$") {
+    if (c !== "$" || texto[i - 1] === BS) {
       salida += c;
       continue;
     }
@@ -264,8 +264,15 @@ export function normalizarDelimitadores(texto: string) {
       }
     }
     const dentro = cierre === -1 ? "" : texto.slice(i + 1, cierre);
-    // si cierra en la misma línea se deja igual; si no, se juntan las líneas
-    if (cierre === -1 || !dentro.includes("\n") || !trae(dentro)) {
+    // Cierra en la misma línea: se copia entera y se sigue DESPUÉS del cierre. Antes el «$» de
+    // cierre abría otra fórmula, buscaba su pareja en una línea posterior y se tragaba los saltos
+    // de línea: las cuatro filas de una tabla quedaban en una sola línea.
+    if (cierre !== -1 && !dentro.includes("\n")) {
+      salida += texto.slice(i, cierre + 1);
+      i = cierre;
+      continue;
+    }
+    if (cierre === -1 || !trae(dentro)) {
       salida += c;
       continue;
     }
