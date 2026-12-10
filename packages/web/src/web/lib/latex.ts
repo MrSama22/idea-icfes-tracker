@@ -204,8 +204,27 @@ export function arreglarTexto(t: string) {
 /** «\$x^2\$»: dos pesos escapados que en realidad delimitan una fórmula. */
 function desescaparDolares(t: string, BS: string, trae: (s: string) => boolean) {
   let salida = "";
+  let dentro = false; // ¿estamos dentro de una fórmula $…$ ya delimitada?
   for (let i = 0; i < t.length; i++) {
-    if (t[i] === BS && t[i + 1] === "$") {
+    // Un «$» normal abre o cierra la fórmula. Un «\$» que ya está dentro de una fórmula
+    // NO se toca aquí: cambiarlo por delimitadores partía la fórmula por la mitad
+    // («$(1\$\,m = 100\$\,cm)$» quedaba como «$(1$\,m = 100$\,cm)$»).
+    if (!dentro && t[i] === "$") {
+      dentro = true;
+      salida += "$";
+      continue;
+    }
+    if (dentro && t[i] === BS && t[i + 1] === "$") {
+      salida += BS + "$";
+      i++;
+      continue;
+    }
+    if (dentro && t[i] === "$") {
+      dentro = false;
+      salida += "$";
+      continue;
+    }
+    if (!dentro && t[i] === BS && t[i + 1] === "$") {
       const fin = t.indexOf(BS + "$", i + 2);
       const dentro = fin === -1 ? "" : t.slice(i + 2, fin);
       if (fin !== -1 && trae(dentro) && dentro.trim() === dentro && !dentro.includes("\n")) {
